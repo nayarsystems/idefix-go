@@ -45,12 +45,12 @@ func (c *Client) Call(remoteAddress string, msg *m.Message, timeout time.Duratio
 	sub := c.ps.NewSubscriber(1, msg.Res)
 	defer sub.Close()
 
-	if err := c.sendMessage(msg); err != nil {
-		return nil, err
-	}
-
 	waitCtx, waitCancel := c.contextWithTimeout(timeout)
 	defer waitCancel()
+
+	if err := c.sendMessageWithContext(waitCtx, msg); err != nil {
+		return nil, err
+	}
 
 	msg, err = sub.WaitOneWithContext(waitCtx)
 	if err != nil {
