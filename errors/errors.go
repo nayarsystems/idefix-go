@@ -38,6 +38,7 @@ var (
 	ErrInvalidSchemaSyntax  = IdefixError{Code: 210, Message: "Invalid schema syntax"}
 	ErrAddressNotAssigned   = IdefixError{Code: 211, Message: "Address not assigned to a domain"}
 	ErrSchemaNotFound       = IdefixError{Code: 212, Message: "Schema not found"}
+	ErrLockHeld             = IdefixError{Code: 213, Message: "Lock held"}
 )
 
 type IdefixError struct {

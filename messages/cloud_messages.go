@@ -592,6 +592,104 @@ type SessionDeleteResponseMsg struct {
 	Sessions int `json:"sessionsDeleted,omitempty" msgpack:"sessionsDeleted,omitempty" mapstructure:"sessionsDeleted"`
 }
 
+/***********/
+/*  Locks  */
+/***********/
+
+// Lock is a named lock kept by the router. Its identity is the pair (Domain, Name): the domain
+// decides who may use it, and the name only means something to its users.
+type Lock struct {
+	Domain string `json:"domain" msgpack:"domain" mapstructure:"domain"`
+	Name   string `json:"name" msgpack:"name" mapstructure:"name"`
+
+	// Owner is the primary address of the client that acquired the lock, set by the router.
+	Owner string `json:"owner" msgpack:"owner" mapstructure:"owner"`
+
+	// Grant identifies this grant of the lock. Acquiring again changes it, also for the same
+	// owner. It is not a secret. The domain listing leaves it out.
+	Grant string `json:"grant,omitempty" msgpack:"grant,omitempty" mapstructure:"grant,omitempty"`
+
+	// Meta is the data given on acquire, opaque to the router. Use plain values: strings, numbers,
+	// booleans, lists and maps. A time or bytes may come back as another type, so send them as text.
+	Meta map[string]any `json:"meta,omitempty" msgpack:"meta,omitempty" mapstructure:"meta,omitempty"`
+
+	// Since is when the lock was granted, and ExpiresAt when it stops being held unless it is
+	// refreshed, both by the clock of the router.
+	Since     time.Time `json:"since" msgpack:"since" mapstructure:"since"`
+	ExpiresAt time.Time `json:"expiresAt" msgpack:"expiresAt" mapstructure:"expiresAt"`
+}
+
+// ToMsi sends the times as RFC3339 strings, which clients without the normalize package can read.
+func (l *Lock) ToMsi() (msi, error) {
+	return ToMsiGeneric(l, EncodeTimeToStringHook(time.RFC3339))
+}
+
+// LockAcquireMsg acquires a lock. It is granted when nobody holds it or when its holder is the
+// caller, whose previous grant stops working. Otherwise the answer is ErrLockHeld. The response
+// is a [Lock].
+type LockAcquireMsg struct {
+	Domain string `json:"domain" msgpack:"domain" mapstructure:"domain,omitempty" validate:"required"`
+	Name   string `json:"name" msgpack:"name" mapstructure:"name,omitempty" validate:"required"`
+
+	// TTL is how long the lock is held since it was acquired or last refreshed.
+	TTL time.Duration `json:"ttl" msgpack:"ttl" mapstructure:"ttl,omitempty" validate:"required"`
+
+	Meta map[string]any `json:"meta,omitempty" msgpack:"meta,omitempty" mapstructure:"meta,omitempty"`
+}
+
+// LockRefreshMsg holds a lock for its TTL, counted again from now. The answer is ErrNotFound when
+// nobody holds the lock any more, and ErrLockHeld when it is held with another grant. The response
+// is a [Lock].
+type LockRefreshMsg struct {
+	Domain string `json:"domain" msgpack:"domain" mapstructure:"domain,omitempty" validate:"required"`
+	Name   string `json:"name" msgpack:"name" mapstructure:"name,omitempty" validate:"required"`
+	Grant  string `json:"grant" msgpack:"grant" mapstructure:"grant,omitempty" validate:"required"`
+
+	// TTL replaces the one of the lock, also for the next refreshes. Zero keeps it.
+	TTL time.Duration `json:"ttl,omitempty" msgpack:"ttl,omitempty" mapstructure:"ttl,omitempty"`
+}
+
+// LockReleaseMsg releases a lock. It succeeds when nobody holds the lock any more. The answer is
+// ErrLockHeld when it is held with another grant.
+type LockReleaseMsg struct {
+	Domain string `json:"domain" msgpack:"domain" mapstructure:"domain,omitempty" validate:"required"`
+	Name   string `json:"name" msgpack:"name" mapstructure:"name,omitempty" validate:"required"`
+	Grant  string `json:"grant" msgpack:"grant" mapstructure:"grant,omitempty" validate:"required"`
+}
+
+type LockReleaseResponseMsg struct {
+}
+
+type LockGetMsg struct {
+	Domain string `json:"domain" msgpack:"domain" mapstructure:"domain,omitempty" validate:"required"`
+	Name   string `json:"name" msgpack:"name" mapstructure:"name,omitempty" validate:"required"`
+}
+
+type LockGetResponseMsg struct {
+	// Lock is nil when nobody holds the lock. That is not an error, so a caller can tell it from a
+	// request that failed.
+	Lock *Lock `json:"lock,omitempty" msgpack:"lock,omitempty" mapstructure:"lock,omitempty"`
+}
+
+// DomainGetLocksMsg lists the live locks of a domain and its subdomains.
+type DomainGetLocksMsg struct {
+	Domain string `json:"domain" msgpack:"domain" mapstructure:"domain,omitempty" validate:"required"`
+
+	// Limit is the maximum number of locks of the page: 100 when it is zero, and 1000 at most.
+	Limit uint `json:"limit,omitempty" msgpack:"limit,omitempty" mapstructure:"limit,omitempty"`
+
+	// Continuation id returned by a previous call.
+	Cid string `json:"cid,omitempty" msgpack:"cid,omitempty" mapstructure:"cid,omitempty"`
+}
+
+type DomainGetLocksResponseMsg struct {
+	// Locks come without their grant.
+	Locks []*Lock `json:"locks" msgpack:"locks" mapstructure:"locks"`
+
+	// Continuation id to request the next page. Empty when there are no more locks.
+	Cid string `json:"cid,omitempty" msgpack:"cid,omitempty" mapstructure:"cid,omitempty"`
+}
+
 /*****************/
 /*  Environment  */
 /*****************/

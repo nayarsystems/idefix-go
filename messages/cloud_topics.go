@@ -124,6 +124,21 @@ const (
 	// TopicTransportAddressAliasRemove is used to remove an alias from an address
 	TopicTransportAddressAliasRemove = TopicTransportIdefixPrefix + CmdAddressAliasRemove
 
+	// TopicTransportLockAcquire is used to acquire a named lock on a domain
+	TopicTransportLockAcquire = TopicTransportIdefixPrefix + CmdLockAcquire
+
+	// TopicTransportLockRefresh is used to extend a lock held by the caller
+	TopicTransportLockRefresh = TopicTransportIdefixPrefix + CmdLockRefresh
+
+	// TopicTransportLockRelease is used to release a lock held by the caller
+	TopicTransportLockRelease = TopicTransportIdefixPrefix + CmdLockRelease
+
+	// TopicTransportLockGet is used to get the live lock with a given domain and name
+	TopicTransportLockGet = TopicTransportIdefixPrefix + CmdLockGet
+
+	// TopicTransportDomainGetLocks is used to list the live locks of a domain and its subdomains
+	TopicTransportDomainGetLocks = TopicTransportIdefixPrefix + CmdDomainGetLocks
+
 	// MqttIdefixPrefix represents the MQTT prefix for the Idefix project
 	MqttIdefixPrefix = "ifx"
 
@@ -256,4 +271,15 @@ const (
 
 	// CmdSessionDelete is the command to delete a session
 	CmdSessionDelete = "session.delete"
+
+	// CmdLockAcquire is the command to acquire a named lock on a domain
+	CmdLockAcquire = "lock.acquire"
+	// CmdLockRefresh is the command to extend a lock held by the caller
+	CmdLockRefresh = "lock.refresh"
+	// CmdLockRelease is the command to release a lock held by the caller
+	CmdLockRelease = "lock.release"
+	// CmdLockGet is the command to get the live lock with a given domain and name
+	CmdLockGet = "lock.get"
+	// CmdDomainGetLocks is the command to list the live locks of a domain and its subdomains
+	CmdDomainGetLocks = "domain.get.locks"
 )

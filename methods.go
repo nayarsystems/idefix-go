@@ -484,3 +484,44 @@ func (c *Client) contextWithCancel(ctx context.Context) (context.Context, contex
 func (c *Client) contextWithTimeout(timeout time.Duration) (context.Context, context.CancelFunc) {
 	return context.WithTimeout(c.ctx, timeout)
 }
+
+// LockAcquire acquires a named lock on a domain. As in any other call, compare the errors of the
+// router with errors.ErrLockHeld.Is(err): the standard errors.Is does not recognize them.
+func (c *Client) LockAcquire(query *m.LockAcquireMsg, ctx ...context.Context) (response *m.Lock, err error) {
+	message := &m.Message{To: m.CmdLockAcquire, Data: query}
+	response = &m.Lock{}
+	err = c.Syscall(message, response, ctx...)
+	return
+}
+
+// LockRefresh extends a lock held by the caller.
+func (c *Client) LockRefresh(query *m.LockRefreshMsg, ctx ...context.Context) (response *m.Lock, err error) {
+	message := &m.Message{To: m.CmdLockRefresh, Data: query}
+	response = &m.Lock{}
+	err = c.Syscall(message, response, ctx...)
+	return
+}
+
+// LockRelease releases a lock held by the caller.
+func (c *Client) LockRelease(query *m.LockReleaseMsg, ctx ...context.Context) (response *m.LockReleaseResponseMsg, err error) {
+	message := &m.Message{To: m.CmdLockRelease, Data: query}
+	response = &m.LockReleaseResponseMsg{}
+	err = c.Syscall(message, response, ctx...)
+	return
+}
+
+// LockGet returns the live lock with the given domain and name, if any.
+func (c *Client) LockGet(query *m.LockGetMsg, ctx ...context.Context) (response *m.LockGetResponseMsg, err error) {
+	message := &m.Message{To: m.CmdLockGet, Data: query}
+	response = &m.LockGetResponseMsg{}
+	err = c.Syscall(message, response, ctx...)
+	return
+}
+
+// DomainGetLocks lists the live locks of a domain and its subdomains.
+func (c *Client) DomainGetLocks(query *m.DomainGetLocksMsg, ctx ...context.Context) (response *m.DomainGetLocksResponseMsg, err error) {
+	message := &m.Message{To: m.CmdDomainGetLocks, Data: query}
+	response = &m.DomainGetLocksResponseMsg{}
+	err = c.Syscall(message, response, ctx...)
+	return
+}
